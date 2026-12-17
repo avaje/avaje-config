@@ -2,6 +2,10 @@ name: Build
 
 on: [push, pull_request]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
 
@@ -27,8 +31,11 @@ jobs:
       env:
         cache-name: maven-cache
       with:
-        path:
-          ~/.m2
-        key: build-${{ env.cache-name }}
+        path: |
+          ~/.m2/repository
+          !~/.m2/repository/io/avaje
+        key: ${{ env.cache-name }}-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          ${{ env.cache-name }}-${{ runner.os }}-
     - name: Build with Maven
       run: mvn clean test
