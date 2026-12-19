@@ -3,6 +3,7 @@ package io.avaje.config;
 import io.avaje.config.Configuration.Entry;
 
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 /**
  * Override and fallback values.
@@ -16,6 +17,15 @@ final class DefaultValues {
     return key.replace('.', '_').replace("-", "").toUpperCase();
   }
 
+  private static String envValue(String key) {
+    return envValue(key, System::getenv);
+  }
+
+  static String envValue(String key, UnaryOperator<String> env) {
+    String value = env.apply(key);
+    return value != null ? value : env.apply(toEnvKey(key));
+  }
+
   /**
    * Return an Entry overriding first by system property and then by environment variable.
    * <p>
@@ -27,7 +37,7 @@ final class DefaultValues {
       // overridden by a system property
       return CoreEntry.of(propertyValue, Constants.SYSTEM_PROPS);
     }
-    String envValue = System.getenv(toEnvKey(key));
+    String envValue = envValue(key);
     if (envValue != null) {
       // overridden by an environment variable
       return CoreEntry.of(envValue, Constants.ENV_VARIABLES);
@@ -42,7 +52,7 @@ final class DefaultValues {
       // overridden by a system property
       return Optional.of(CoreEntry.of(propertyValue, Constants.SYSTEM_PROPS));
     }
-    String envValue = System.getenv(toEnvKey(key));
+    String envValue = envValue(key);
     if (envValue != null) {
       // overridden by an environment variable
       return Optional.of(CoreEntry.of(envValue, Constants.ENV_VARIABLES));
